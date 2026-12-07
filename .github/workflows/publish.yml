@@ -31,7 +31,7 @@ jobs:
       # https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing
       - name: NuGet login (OIDC)
         id: login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: ${{ vars.NUGET_ORG_USERNAME }}
 
