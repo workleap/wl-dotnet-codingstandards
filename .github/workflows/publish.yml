@@ -65,8 +65,9 @@ jobs:
 
       - name: Push to nuget.org
         shell: pwsh
-        run: dotnet nuget push "$env:PACKAGES_DIR/*.nupkg" -s "$env:NUGET_SOURCE" -k "$env:NUGET_API_KEY" --skip-duplicate
+        # Run from the packages directory: a checkout left on the runner must not supply global.json or nuget.config
+        working-directory: ${{ runner.temp }}/packages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: dotnet nuget push "*.nupkg" -s "$env:NUGET_SOURCE" -k "$env:NUGET_API_KEY" --skip-duplicate
         env:
-          PACKAGES_DIR: ${{ runner.temp }}/packages-${{ github.run_id }}-${{ github.run_attempt }}
           NUGET_SOURCE: ${{ vars.NUGET_SOURCE }}
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
