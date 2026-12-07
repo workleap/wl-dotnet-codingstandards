@@ -22,11 +22,11 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
 
       # https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing
       - name: NuGet login (OIDC)
@@ -40,13 +40,3 @@ jobs:
         env:
           NUGET_SOURCE: ${{ vars.NUGET_SOURCE }}
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-
-  linearb:
-    needs: [main]
-    uses: workleap/wl-reusable-workflows/.github/workflows/linearb-deployment.yml@main
-    with:
-      environment: 'release'
-      cortexEntityIdOrTag: service-wl-dotnet-codingstandards
-    permissions:
-      id-token: write
-      contents: read
