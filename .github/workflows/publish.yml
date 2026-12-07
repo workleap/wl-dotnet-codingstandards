@@ -17,29 +17,29 @@ jobs:
     # We need windows to use nuget
     runs-on: [idp]
     environment: ci
+    permissions:
+      id-token: write # Required by NuGet/login (nuget.org trusted publishing)
+      contents: read
 
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Get nuget-org-workleap-api-key
-        id: get_nuget_org_workleap_api_key_secret
-        uses: workleap/wl-reusable-workflows/retrieve-managed-secret@main
-        with:
-          azure-client-id: ${{ vars.AZURE_CLIENT_ID }}
-          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          keyvault-name: ${{ vars.IDP_CICD_KEYVAULT_NAME }}
-          secret-name: "nuget-org-workleap-api-key"
-
       - uses: actions/setup-dotnet@v5
+
+      # https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USERNAME }}
 
       - run: ./Build.ps1
         shell: pwsh
         env:
           NUGET_SOURCE: ${{ vars.NUGET_SOURCE }}
-          NUGET_API_KEY: ${{ steps.get_nuget_org_workleap_api_key_secret.outputs.secret }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
 
   linearb:
     needs: [main]
