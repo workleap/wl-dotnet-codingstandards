@@ -33,7 +33,7 @@ jobs:
         id: login
         uses: NuGet/login@v1
         with:
-          user: ${{ vars.NUGET_USERNAME }}
+          user: ${{ vars.NUGET_ORG_USERNAME }}
 
       - run: ./Build.ps1
         shell: pwsh
