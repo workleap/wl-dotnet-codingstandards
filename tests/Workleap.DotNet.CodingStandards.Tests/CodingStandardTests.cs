@@ -203,7 +203,7 @@ public sealed class CodingStandardTests(PackageFixture fixture, ITestOutputHelpe
         project.AddFile("test.csproj", $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net8.0</TargetFramework>
+                    <TargetFramework>net10.0</TargetFramework>
                     <ImplicitUsings>enable</ImplicitUsings>
                     <Nullable>enable</Nullable>
                     <ErrorLog>{ProjectBuilder.SarifFileName},version=2.1</ErrorLog>
@@ -225,7 +225,7 @@ public sealed class CodingStandardTests(PackageFixture fixture, ITestOutputHelpe
             """);
         var data = await project.BuildAndGetOutput(["--configuration", "Release"]);
 
-        var outputFiles = Directory.GetFiles(Path.Combine(project.RootFolder, "bin", "Release", "net8.0"));
+        var outputFiles = Directory.GetFiles(Path.Combine(project.RootFolder, "bin", "Release", "net10.0"));
         await AssertPdbIsEmbedded(outputFiles);
     }
 
@@ -236,7 +236,7 @@ public sealed class CodingStandardTests(PackageFixture fixture, ITestOutputHelpe
         project.AddFile("test.csproj", $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net8.0</TargetFramework>
+                    <TargetFramework>net10.0</TargetFramework>
                     <ImplicitUsings>enable</ImplicitUsings>
                     <Nullable>enable</Nullable>
                     <ErrorLog>{ProjectBuilder.SarifFileName},version=2.1</ErrorLog>

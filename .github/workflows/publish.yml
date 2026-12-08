@@ -6,37 +6,67 @@ on:
     tags: ["*.*.*"]
     paths-ignore: ["*.md"]
 
-# We are using OpenID Connect to authenticate with Azure with secret.
-# https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/configuring-openid-connect-in-azure
 permissions:
-  id-token: write
   contents: read
 
 jobs:
-  main:
+  # Builds, tests and packs with no OIDC identity and no publishing key:
+  # the build runs the configuration generator, which downloads and loads analyzer packages.
+  build:
     # We need windows to use nuget
     runs-on: [idp]
-    environment: ci
-
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
-      - name: Get nuget-org-workleap-api-key
-        id: get_nuget_org_workleap_api_key_secret
-        uses: workleap/wl-reusable-workflows/retrieve-managed-secret@main
-        with:
-          azure-client-id: ${{ vars.AZURE_CLIENT_ID }}
-          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-          keyvault-name: ${{ vars.IDP_CICD_KEYVAULT_NAME }}
-          secret-name: "nuget-org-workleap-api-key"
-
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
 
+      # No NUGET_SOURCE or NUGET_API_KEY: Build.ps1 skips the push
       - run: ./Build.ps1
         shell: pwsh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: |
+            .output/*.nupkg
+            .output/*.snupkg
+          if-no-files-found: error
+          # Build.ps1 writes the packages to .output, which upload-artifact skips by default as a hidden directory
+          include-hidden-files: true
+
+  # Only downloads the packages and pushes them: no repository code runs while the key exists.
+  publish:
+    needs: build
+    runs-on: [idp]
+    # nuget.org trusted publishing: the job's OIDC token is exchanged for a short-lived API key.
+    # https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          # Run-unique directory: the self-hosted runner may keep packages from earlier runs
+          path: ${{ runner.temp }}/packages-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        with:
+          user: ${{ vars.NUGET_ORG_USERNAME }}
+
+      - name: Push to nuget.org
+        shell: pwsh
+        # Run from the packages directory: a checkout left on the runner must not supply global.json or nuget.config
+        working-directory: ${{ runner.temp }}/packages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: dotnet nuget push "*.nupkg" -s "$env:NUGET_SOURCE" -k "$env:NUGET_API_KEY" --skip-duplicate
         env:
           NUGET_SOURCE: ${{ vars.NUGET_SOURCE }}
-          NUGET_API_KEY: ${{ steps.get_nuget_org_workleap_api_key_secret.outputs.secret }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
