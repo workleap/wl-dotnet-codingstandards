@@ -40,7 +40,6 @@ jobs:
   publish:
     needs: build
     runs-on: [idp]
-    environment: ci
     # nuget.org trusted publishing: the job's OIDC token is exchanged for a short-lived API key.
     # https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing
     permissions:
