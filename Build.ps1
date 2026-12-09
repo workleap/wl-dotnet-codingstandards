@@ -37,11 +37,8 @@ Process {
     Exec { & dotnet test --solution wl-dotnet-codingstandards.slnx --configuration Release --output Detailed }
 
     # Push to a NuGet feed if the environment variables are set
-    if (($null -ne $env:NUGET_SOURCE) -and ($null -ne $env:NUGET_API_KEY)) {
+    if (-not [string]::IsNullOrEmpty($env:NUGET_SOURCE) -and -not [string]::IsNullOrEmpty($env:NUGET_API_KEY)) {
       Exec { & dotnet nuget push "$nupkgsPath" -s $env:NUGET_SOURCE -k $env:NUGET_API_KEY --skip-duplicate }
-    }
-    elseif (($null -ne $env:NUGET_SOURCE) -and ($null -ne $env:VSS_NUGET_ACCESSTOKEN)) {
-      Exec { & dotnet nuget push "$nupkgsPath" -s $env:NUGET_SOURCE -k "az-api-key" --skip-duplicate }
     }
   }
   finally {
