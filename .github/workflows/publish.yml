@@ -13,8 +13,7 @@ jobs:
   # Builds, tests and packs with no OIDC identity and no publishing key:
   # the build runs the configuration generator, which downloads and loads analyzer packages.
   build:
-    # We need windows to use nuget
-    runs-on: [idp]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -39,7 +38,7 @@ jobs:
   # Only downloads the packages and pushes them: no repository code runs while the key exists.
   publish:
     needs: build
-    runs-on: [idp]
+    runs-on: ubuntu-latest
     # nuget.org trusted publishing: the job's OIDC token is exchanged for a short-lived API key.
     # https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing
     permissions:
