@@ -9,5 +9,19 @@ jobs:
   create-release:
     permissions:
       contents: write
-      id-token: write
-    uses: workleap/wl-reusable-workflows/.github/workflows/create-stable-release.yml@main
+    uses: workleap/wl-reusable-workflows/.github/workflows/stable-release.yml@443bbb56288502219ac8c914d10cd1291af57d84 # 0.0.53
+
+  # A tag created with the job token starts no workflow, so the tag push alone would not publish.
+  publish:
+    needs: create-release
+    if: needs.create-release.outputs.has_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the publish of the new tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: gh workflow run publish.yml --ref "$VERSION"
